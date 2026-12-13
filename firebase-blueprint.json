@@ -1,0 +1,811 @@
+{
+  "entities": {
+    "RoleAssignment": {
+      "title": "RoleAssignment",
+      "description": "Maps authenticated Firebase UID to foundation role and staff profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Supervisor", "Registrar", "Staff"] },
+        "staffId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "staffId", "createdAt", "updatedAt"]
+    },
+    "StaffDirectory": {
+      "title": "StaffDirectory",
+      "description": "Operational non-PII staff profile for duty assignment and approval workflows.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "employeeCode": { "type": "string", "maxLength": 32 },
+        "fullName": { "type": "string", "maxLength": 150 },
+        "department": { "type": "string", "maxLength": 120 },
+        "position": { "type": "string", "maxLength": 150 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Supervisor", "Registrar", "Staff"] },
+        "status": { "type": "string", "enum": ["Active", "Inactive"] },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "signatureDataUrl": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "employeeCode", "fullName", "department", "position", "startDate", "role", "status", "createdAt", "updatedAt"]
+    },
+    "StaffPrivate": {
+      "title": "StaffPrivate",
+      "description": "Isolated PII and PIN hash for a staff member, readable only by owner or Admin.",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "pinHash": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "email", "phone", "pinHash", "updatedAt"]
+    },
+    "IncomingDocument": {
+      "title": "IncomingDocument",
+      "description": "Incoming official document registry record with 8-step routing, OCR text, executive instructions, and tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "docDate": { "type": "string", "maxLength": 20 },
+        "receiveTime": { "type": "string", "maxLength": 16 },
+        "sourceDocNo": { "type": "string", "maxLength": 100 },
+        "sourceDocDate": { "type": "string", "maxLength": 20 },
+        "documentCategory": { "type": "string", "enum": ["ภายนอก", "ภายใน"] },
+        "documentSubType": { "type": "string", "maxLength": 100 },
+        "receiveChannel": { "type": "string", "maxLength": 100 },
+        "priority": { "type": "string", "enum": ["ปกติ", "ด่วน", "ด่วนมาก", "ด่วนที่สุด"] },
+        "confidentiality": { "type": "string", "enum": ["ปกติ", "ลับ", "ลับมาก", "ลับที่สุด"] },
+        "fromOrg": { "type": "string", "maxLength": 200 },
+        "senderName": { "type": "string", "maxLength": 150 },
+        "toOrg": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 500 },
+        "detail": { "type": "string", "maxLength": 2000 },
+        "handlerName": { "type": "string", "maxLength": 150 },
+        "attachmentName": { "type": "string", "maxLength": 255 },
+        "attachmentData": { "type": "string", "maxLength": 800000 },
+        "attachmentMime": { "type": "string", "maxLength": 120 },
+        "attachmentSizeKb": { "type": "number" },
+        "maxAttachmentKb": { "type": "number" },
+        "ocrText": { "type": "string", "maxLength": 30000 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "workflowStep": { "type": "number" },
+        "trackingStatus": { "type": "string", "enum": ["รับเรื่องแล้ว", "อยู่ระหว่างดำเนินการ", "รอข้อมูลเพิ่มเติม", "รายงานผลแล้ว", "ปิดงานแล้ว"] },
+        "assignedDept": { "type": "string", "maxLength": 120 },
+        "assignedToId": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 150 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "instructionType": { "type": "string", "maxLength": 100 },
+        "instructionText": { "type": "string", "maxLength": 1000 },
+        "actionResultNote": { "type": "string", "maxLength": 2000 },
+        "closedAt": { "type": "string", "maxLength": 40 },
+        "closedBy": { "type": "string", "maxLength": 150 },
+        "linkedOutgoingId": { "type": "string", "maxLength": 128 },
+        "linkedOutgoingDocNo": { "type": "string", "maxLength": 64 },
+        "linkedIncomingId": { "type": "string", "maxLength": 128 },
+        "linkedIncomingDocNo": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "docDate", "fromOrg", "toOrg", "subject", "handlerName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DocumentAssignment": {
+      "title": "DocumentAssignment",
+      "description": "Department and officer task assignment linked to an incoming document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "documentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "assignedToId": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 150 },
+        "assignedDept": { "type": "string", "maxLength": 120 },
+        "assignedById": { "type": "string", "maxLength": 128 },
+        "assignedByName": { "type": "string", "maxLength": 150 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "instructionType": { "type": "string", "maxLength": 100 },
+        "instructionText": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["รับเรื่องแล้ว", "อยู่ระหว่างดำเนินการ", "รอข้อมูลเพิ่มเติม", "รายงานผลแล้ว", "ปิดงานแล้ว"] },
+        "progressNote": { "type": "string", "maxLength": 1500 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "documentId", "docNumber", "assignedToId", "assignedToName", "assignedDept", "assignedById", "assignedByName", "dueDate", "instructionType", "instructionText", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DocumentComment": {
+      "title": "DocumentComment",
+      "description": "Executive reading comments, commands, and officer progress remarks with optional e-signature.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "documentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 150 },
+        "authorRole": { "type": "string", "maxLength": 64 },
+        "authorPosition": { "type": "string", "maxLength": 150 },
+        "commentType": { "type": "string", "enum": ["comment", "instruction", "progress", "closure"] },
+        "commentText": { "type": "string", "maxLength": 2000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "documentId", "docNumber", "authorId", "authorName", "authorRole", "authorPosition", "commentType", "commentText", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DocumentTrackingLog": {
+      "title": "DocumentTrackingLog",
+      "description": "8-step document workflow and audit trail event log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "documentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "workflowStep": { "type": "number" },
+        "stepLabel": { "type": "string", "maxLength": 120 },
+        "trackingStatus": { "type": "string", "enum": ["รับเรื่องแล้ว", "อยู่ระหว่างดำเนินการ", "รอข้อมูลเพิ่มเติม", "รายงานผลแล้ว", "ปิดงานแล้ว"] },
+        "actionTitle": { "type": "string", "maxLength": 200 },
+        "actionDetail": { "type": "string", "maxLength": 1000 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 150 },
+        "actorRole": { "type": "string", "maxLength": 64 },
+        "targetDept": { "type": "string", "maxLength": 120 },
+        "targetPerson": { "type": "string", "maxLength": 150 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "documentId", "docNumber", "workflowStep", "stepLabel", "trackingStatus", "actionTitle", "actorId", "actorName", "actorRole", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OutgoingDocument": {
+      "title": "OutgoingDocument",
+      "description": "Outgoing official document registry record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "docDate": { "type": "string", "maxLength": 20 },
+        "fromOrg": { "type": "string", "maxLength": 200 },
+        "toOrg": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 500 },
+        "handlerName": { "type": "string", "maxLength": 150 },
+        "attachmentName": { "type": "string", "maxLength": 255 },
+        "attachmentData": { "type": "string", "maxLength": 800000 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "linkedIncomingId": { "type": "string", "maxLength": 128 },
+        "linkedIncomingDocNo": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "docDate", "fromOrg", "toOrg", "subject", "handlerName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Online leave and special shift-swap/day-off request with two-tier approval and SHA-256 signatures.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 32 },
+        "requestCategory": { "type": "string", "enum": ["leave", "special"] },
+        "leaveType": { "type": "string", "maxLength": 80 },
+        "date": { "type": "string", "maxLength": 20 },
+        "location": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 300 },
+        "applicantStaffId": { "type": "string", "maxLength": 128 },
+        "applicantName": { "type": "string", "maxLength": 150 },
+        "position": { "type": "string", "maxLength": 150 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "totalDays": { "type": "number" },
+        "medicalCertName": { "type": "string", "maxLength": 255 },
+        "medicalCertData": { "type": "string", "maxLength": 500000 },
+        "status": { "type": "string", "enum": ["pending_supervisor", "pending_manager", "approved", "rejected"] },
+        "currentStep": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "requestCategory", "leaveType", "date", "location", "subject", "applicantStaffId", "applicantName", "position", "reason", "startDate", "endDate", "totalDays", "status", "currentStep", "createdBy", "createdAt", "updatedAt"]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Medical equipment registry asset or kitchen equipment inventory item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "code": { "type": "string", "maxLength": 64 },
+        "registryNumber": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 100 },
+        "subType": { "type": "string", "maxLength": 100 },
+        "brand": { "type": "string", "maxLength": 100 },
+        "model": { "type": "string", "maxLength": 100 },
+        "serialNumber": { "type": "string", "maxLength": 120 },
+        "imageDataUrl": { "type": "string", "maxLength": 350000 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "totalStock": { "type": "number" },
+        "availableStock": { "type": "number" },
+        "condition": { "type": "string", "maxLength": 100 },
+        "operationalStatus": { "type": "string", "enum": ["ใช้งานปกติ", "ส่งซ่อม", "ชำรุด", "พักใช้งาน", "จำหน่ายออก", "พร้อมใช้งาน", "ถูกยืม", "อยู่ระหว่างซ่อม", "รอจำหน่าย", "สูญหาย"] },
+        "location": { "type": "string", "maxLength": 150 },
+        "receivedDate": { "type": "string", "maxLength": 20 },
+        "acquisitionMethod": { "type": "string", "enum": ["จัดซื้อ", "รับบริจาค", "โอนย้าย"] },
+        "refDocNumber": { "type": "string", "maxLength": 100 },
+        "costPrice": { "type": "number" },
+        "vendorOrDonor": { "type": "string", "maxLength": 200 },
+        "responsibleDept": { "type": "string", "maxLength": 150 },
+        "installLocation": { "type": "string", "maxLength": 200 },
+        "assignedVehicleId": { "type": "string", "maxLength": 128 },
+        "assignedVehicleCallsign": { "type": "string", "maxLength": 100 },
+        "custodianName": { "type": "string", "maxLength": 150 },
+        "pmCycleDays": { "type": "number" },
+        "nextPmDate": { "type": "string", "maxLength": 20 },
+        "nextCalibrationDate": { "type": "string", "maxLength": 20 },
+        "warrantyExpiryDate": { "type": "string", "maxLength": 20 },
+        "licenseExpiryDate": { "type": "string", "maxLength": 20 },
+        "batteryReplacedDate": { "type": "string", "maxLength": 20 },
+        "batteryLifespanMonths": { "type": "number" },
+        "usefulLifeYears": { "type": "number" },
+        "lastCheckedAt": { "type": "string", "maxLength": 40 },
+        "lastCheckedBy": { "type": "string", "maxLength": 150 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "code", "name", "category", "unit", "totalStock", "availableStock", "condition", "createdBy", "createdAt", "updatedAt"]
+    },
+    "MedicalMaintenanceLog": {
+      "title": "MedicalMaintenanceLog",
+      "description": "Daily readiness check, monthly calibration check, and annual preventive maintenance log for medical equipment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "assetId": { "type": "string", "maxLength": 128 },
+        "assetCode": { "type": "string", "maxLength": 64 },
+        "assetName": { "type": "string", "maxLength": 200 },
+        "checkTier": { "type": "string", "enum": ["daily", "monthly", "annual"] },
+        "logType": { "type": "string", "enum": ["ตรวจความพร้อม", "PM", "Calibration", "เปลี่ยนอะไหล่/แบตเตอรี่", "ซ่อมบำรุง"] },
+        "performedDate": { "type": "string", "maxLength": 20 },
+        "inspectorName": { "type": "string", "maxLength": 150 },
+        "vendorOrTechnician": { "type": "string", "maxLength": 200 },
+        "overallResult": { "type": "string", "enum": ["pass", "warning", "fail"] },
+        "cost": { "type": "number" },
+        "partsReplaced": { "type": "string", "maxLength": 500 },
+        "nextDueDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "assetId", "assetCode", "assetName", "checkTier", "logType", "performedDate", "inspectorName", "overallResult", "createdBy", "createdAt", "updatedAt"]
+    },
+    "EquipmentLoan": {
+      "title": "EquipmentLoan",
+      "description": "Borrow and return transaction for medical or kitchen equipment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "borrowerName": { "type": "string", "maxLength": 150 },
+        "borrowerPosition": { "type": "string", "maxLength": 150 },
+        "borrowerDepartment": { "type": "string", "maxLength": 120 },
+        "borrowerPhone": { "type": "string", "maxLength": 40 },
+        "purpose": { "type": "string", "maxLength": 500 },
+        "borrowDate": { "type": "string", "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "issueDate": { "type": "string", "maxLength": 20 },
+        "issuedByName": { "type": "string", "maxLength": 150 },
+        "returnDate": { "type": "string", "maxLength": 20 },
+        "returnedCondition": { "type": "string", "enum": ["ปกติ", "ชำรุด", "สูญหาย"] },
+        "returnedByName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["pending_supervisor", "pending_manager", "approved", "borrowed", "returned", "rejected"] },
+        "supervisorNote": { "type": "string", "maxLength": 500 },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "preBorrowChecked": { "type": "boolean" },
+        "preBorrowPhotoUrl": { "type": "string", "maxLength": 350000 },
+        "preBorrowNotes": { "type": "string", "maxLength": 500 },
+        "postReturnChecked": { "type": "boolean" },
+        "returnPhotoUrl": { "type": "string", "maxLength": 350000 },
+        "damageDescription": { "type": "string", "maxLength": 500 },
+        "estimatedDamageCost": { "type": "number" },
+        "returnNotes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "borrowerName", "purpose", "borrowDate", "dueDate", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KitchenMaintenance": {
+      "title": "KitchenMaintenance",
+      "description": "Mobile-friendly repair and maintenance requests for kitchen and catering equipment with urgency, photo, cost, and 5-stage tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "assetId": { "type": "string", "maxLength": 128 },
+        "assetCode": { "type": "string", "maxLength": 64 },
+        "assetName": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 100 },
+        "reportDate": { "type": "string", "maxLength": 20 },
+        "reporterName": { "type": "string", "maxLength": 150 },
+        "reporterPhone": { "type": "string", "maxLength": 40 },
+        "issueDescription": { "type": "string", "maxLength": 1000 },
+        "photoUrl": { "type": "string", "maxLength": 350000 },
+        "urgency": { "type": "string", "enum": ["ปกติ", "เร่งด่วน", "ฉุกเฉิน"] },
+        "repairCost": { "type": "number" },
+        "vendorOrTechnician": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["รอรับเรื่อง", "ดำเนินการ", "ส่งซ่อม", "ซ่อมเสร็จ", "ปิดงาน"] },
+        "completedDate": { "type": "string", "maxLength": 20 },
+        "resolutionNotes": { "type": "string", "maxLength": 1000 },
+        "sourceLoanId": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "assetName", "reportDate", "reporterName", "issueDescription", "urgency", "repairCost", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KitchenStockItem": {
+      "title": "KitchenStockItem",
+      "description": "Tableware and kitchen consumables inventory master item with minimum stock threshold.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "code": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 200 },
+        "stockGroup": { "type": "string", "enum": ["ภาชนะ", "วัสดุสิ้นเปลือง"] },
+        "subType": { "type": "string", "maxLength": 100 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "currentStock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "totalReceived": { "type": "number" },
+        "totalIssued": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "storageLocation": { "type": "string", "maxLength": 150 },
+        "lastTxnDate": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "code", "name", "stockGroup", "subType", "unit", "currentStock", "minStock", "totalReceived", "totalIssued", "createdBy", "createdAt", "updatedAt"]
+    },
+    "KitchenStockTransaction": {
+      "title": "KitchenStockTransaction",
+      "description": "Receive-in and issue-out ledger entry for tableware and kitchen consumables.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "stockId": { "type": "string", "maxLength": 128 },
+        "stockCode": { "type": "string", "maxLength": 64 },
+        "stockName": { "type": "string", "maxLength": 200 },
+        "stockGroup": { "type": "string", "enum": ["ภาชนะ", "วัสดุสิ้นเปลือง"] },
+        "unit": { "type": "string", "maxLength": 40 },
+        "txnType": { "type": "string", "enum": ["in", "out"] },
+        "quantity": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "txnDate": { "type": "string", "maxLength": 20 },
+        "actorName": { "type": "string", "maxLength": 150 },
+        "department": { "type": "string", "maxLength": 150 },
+        "purposeOrSource": { "type": "string", "maxLength": 300 },
+        "refDocNo": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "stockId", "stockCode", "stockName", "stockGroup", "unit", "txnType", "quantity", "balanceAfter", "txnDate", "actorName", "purposeOrSource", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "Ambulance and rescue fleet vehicle with registration, technical specs, documents, mileage, and GPS coordinates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleNo": { "type": "string", "maxLength": 64 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "vehicleType": { "type": "string", "maxLength": 80 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 80 },
+        "year": { "type": "number" },
+        "vin": { "type": "string", "maxLength": 64 },
+        "engineNumber": { "type": "string", "maxLength": 64 },
+        "color": { "type": "string", "maxLength": 40 },
+        "mileage": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "station": { "type": "string", "maxLength": 150 },
+        "parkingSpot": { "type": "string", "maxLength": 150 },
+        "driverName": { "type": "string", "maxLength": 150 },
+        "crewNames": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["ready", "on_mission", "maintenance"] },
+        "gpsLat": { "type": "number" },
+        "gpsLng": { "type": "number" },
+        "gpsSpeedKmh": { "type": "number" },
+        "gpsUpdatedAt": { "type": "string", "maxLength": 40 },
+        "pmIntervalKm": { "type": "number" },
+        "nextPmMileage": { "type": "number" },
+        "nextPmDate": { "type": "string", "maxLength": 20 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "callsign", "plateNumber", "vehicleType", "station", "driverName", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "VehicleInspection": {
+      "title": "VehicleInspection",
+      "description": "Grouped daily vehicle readiness inspection record (engine/body, emergency gear, medical equipment) with inspector e-signature.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "inspectionDate": { "type": "string", "maxLength": 20 },
+        "shiftLabel": { "type": "string", "maxLength": 60 },
+        "mileageAtInspection": { "type": "number" },
+        "inspectorName": { "type": "string", "maxLength": 150 },
+        "overallStatus": { "type": "string", "enum": ["pass", "needs_repair"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "inspectionDate", "inspectorName", "overallStatus", "createdBy", "createdAt"]
+    },
+    "VehicleMaintenance": {
+      "title": "VehicleMaintenance",
+      "description": "Scheduled and corrective vehicle maintenance records with vendor, cost, mileage, and receipt references.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "maintenanceType": { "type": "string", "enum": ["mileage_pm", "time_pm", "corrective", "inspection_fix"] },
+        "scheduleCycle": { "type": "string", "maxLength": 100 },
+        "repairDate": { "type": "string", "maxLength": 20 },
+        "vendor": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "cost": { "type": "number" },
+        "mileageAtService": { "type": "number" },
+        "nextDueDate": { "type": "string", "maxLength": 20 },
+        "nextDueMileage": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "in_progress", "completed"] },
+        "receiptRef": { "type": "string", "maxLength": 120 },
+        "receiptImageUrl": { "type": "string", "maxLength": 350000 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "maintenanceType", "repairDate", "vendor", "description", "cost", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "VehicleMission": {
+      "title": "VehicleMission",
+      "description": "Emergency dispatch and mission trip logs with start/end mileage, crew, route coordinates, and distance calculation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "missionDate": { "type": "string", "maxLength": 20 },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "endTime": { "type": "string", "maxLength": 20 },
+        "startMileage": { "type": "number" },
+        "endMileage": { "type": "number" },
+        "totalDistance": { "type": "number" },
+        "driverName": { "type": "string", "maxLength": 150 },
+        "crewNames": { "type": "string", "maxLength": 300 },
+        "missionType": { "type": "string", "enum": ["รับผู้ป่วยฉุกเฉิน", "ส่งต่อผู้ป่วย", "กู้ภัย", "สาธารณกุศล", "สนับสนุนกิจกรรม", "ฝึกอบรม"] },
+        "missionDetail": { "type": "string", "maxLength": 500 },
+        "originLocation": { "type": "string", "maxLength": 200 },
+        "destinationLocation": { "type": "string", "maxLength": 200 },
+        "startLat": { "type": "number" },
+        "startLng": { "type": "number" },
+        "endLat": { "type": "number" },
+        "endLng": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "missionDate", "startTime", "startMileage", "driverName", "missionType", "missionDetail", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FuelLog": {
+      "title": "FuelLog",
+      "description": "Vehicle refueling records with liters, unit price, odometer reading, and fuel consumption rate.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "fuelDate": { "type": "string", "maxLength": 20 },
+        "stationName": { "type": "string", "maxLength": 200 },
+        "fuelType": { "type": "string", "enum": ["ดีเซล", "แก๊สโซฮอล์ 95", "แก๊สโซฮอล์ 91", "E20", "NGV/EV"] },
+        "liters": { "type": "number" },
+        "pricePerLiter": { "type": "number" },
+        "amount": { "type": "number" },
+        "mileage": { "type": "number" },
+        "previousMileage": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "kmPerLiter": { "type": "number" },
+        "driverName": { "type": "string", "maxLength": 150 },
+        "receiptRef": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "fuelDate", "stationName", "fuelType", "liters", "pricePerLiter", "amount", "mileage", "driverName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "VehicleTire": {
+      "title": "VehicleTire",
+      "description": "Per-position tire installation, tread depth, mileage life, and replacement alert tracking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "callsign": { "type": "string", "maxLength": 64 },
+        "plateNumber": { "type": "string", "maxLength": 40 },
+        "position": { "type": "string", "maxLength": 60 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 80 },
+        "size": { "type": "string", "maxLength": 60 },
+        "installedDate": { "type": "string", "maxLength": 20 },
+        "installedMileage": { "type": "number" },
+        "replaceIntervalKm": { "type": "number" },
+        "maxAgeYears": { "type": "number" },
+        "treadDepthMm": { "type": "number" },
+        "minTreadDepthMm": { "type": "number" },
+        "cost": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "warning", "replaced"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "position", "brand", "model", "size", "installedDate", "installedMileage", "replaceIntervalKm", "maxAgeYears", "treadDepthMm", "minTreadDepthMm", "cost", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "RepairRequest": {
+      "title": "RepairRequest",
+      "description": "Maintenance and repair ticket across vehicles, medical, office, and building categories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "enum": ["vehicle", "medical", "office", "building"] },
+        "subCategory": { "type": "string", "maxLength": 100 },
+        "assetName": { "type": "string", "maxLength": 200 },
+        "locationOrPlate": { "type": "string", "maxLength": 150 },
+        "issueDescription": { "type": "string", "maxLength": 1000 },
+        "estimatedCost": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "external_repair", "completed", "cancelled"] },
+        "reporterName": { "type": "string", "maxLength": 150 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "category", "assetName", "issueDescription", "estimatedCost", "status", "reporterName", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PavilionRequest": {
+      "title": "PavilionRequest",
+      "description": "Funeral pavilion permit and ceremony schedule request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "pavilionName": { "type": "string", "maxLength": 100 },
+        "applicantName": { "type": "string", "maxLength": 150 },
+        "relationship": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "checkInDate": { "type": "string", "maxLength": 20 },
+        "checkOutDate": { "type": "string", "maxLength": 20 },
+        "cremationDate": { "type": "string", "maxLength": 20 },
+        "deceasedName": { "type": "string", "maxLength": 150 },
+        "status": { "type": "string", "enum": ["pending", "verified", "approved", "rejected"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "pavilionName", "applicantName", "relationship", "phone", "checkInDate", "checkOutDate", "deceasedName", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "FireReliefRequest": {
+      "title": "FireReliefRequest",
+      "description": "Fire disaster relief assistance form (แบบ อค.02) with victim list, aid valuation, cash disbursement, and manager certification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "docNumber": { "type": "string", "maxLength": 64 },
+        "incidentDate": { "type": "string", "maxLength": 20 },
+        "incidentTime": { "type": "string", "maxLength": 20 },
+        "incidentLocation": { "type": "string", "maxLength": 300 },
+        "certifiedDate": { "type": "string", "maxLength": 20 },
+        "totalValue": { "type": "number" },
+        "cashDisbursed": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "docNumber", "incidentDate", "incidentLocation", "totalValue", "cashDisbursed", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Real-time notification event for document registry, approvals, and loans.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "enum": ["incoming", "outgoing", "leave", "approval", "loan", "pavilion", "repair", "fire_relief", "medical_alert", "fleet_alert", "kitchen_alert"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "title", "message", "category", "createdBy", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Foundation-wide configuration for custom vehicle types and leave approval routes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orgId": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orgId", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/roles/{uid}": {
+      "schema": { "$ref": "#/entities/RoleAssignment" },
+      "description": "Trusted role assignments per Firebase UID."
+    },
+    "/staff_directory/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffDirectory" },
+      "description": "Operational foundation staff directory (non-PII)."
+    },
+    "/staff_private/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffPrivate" },
+      "description": "Isolated staff PII (email, phone) and PIN hash."
+    },
+    "/incoming_docs/{docId}": {
+      "schema": { "$ref": "#/entities/IncomingDocument" },
+      "description": "Incoming official documents registry with workflow routing and OCR."
+    },
+    "/document_assignments/{assignId}": {
+      "schema": { "$ref": "#/entities/DocumentAssignment" },
+      "description": "Department and staff assignments for incoming documents."
+    },
+    "/document_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/DocumentComment" },
+      "description": "Executive comments, commands, and worker notes on incoming documents."
+    },
+    "/document_tracking/{logId}": {
+      "schema": { "$ref": "#/entities/DocumentTrackingLog" },
+      "description": "Audit log and 8-step workflow history for incoming documents."
+    },
+    "/outgoing_docs/{docId}": {
+      "schema": { "$ref": "#/entities/OutgoingDocument" },
+      "description": "Outgoing official documents registry."
+    },
+    "/leave_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Leave and special shift/day-off requests."
+    },
+    "/medical_items/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Medical equipment and supplies catalog."
+    },
+    "/medical_loans/{loanId}": {
+      "schema": { "$ref": "#/entities/EquipmentLoan" },
+      "description": "Medical equipment borrow and return records."
+    },
+    "/medical_maintenance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MedicalMaintenanceLog" },
+      "description": "Daily, monthly, and annual maintenance & calibration logs for medical assets."
+    },
+    "/kitchen_items/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Kitchen and catering equipment registry assets."
+    },
+    "/kitchen_loans/{loanId}": {
+      "schema": { "$ref": "#/entities/EquipmentLoan" },
+      "description": "Kitchen equipment 4-step borrow, inspection, and return records."
+    },
+    "/kitchen_maintenance/{maintId}": {
+      "schema": { "$ref": "#/entities/KitchenMaintenance" },
+      "description": "Kitchen equipment repair requests and maintenance tracking."
+    },
+    "/kitchen_stock/{stockId}": {
+      "schema": { "$ref": "#/entities/KitchenStockItem" },
+      "description": "Tableware and kitchen consumables stock catalog."
+    },
+    "/kitchen_stock_txns/{txnId}": {
+      "schema": { "$ref": "#/entities/KitchenStockTransaction" },
+      "description": "Tableware and consumables receive-in / issue-out transactions."
+    },
+    "/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/Vehicle" },
+      "description": "Ambulance and rescue fleet vehicles."
+    },
+    "/vehicle_inspections/{inspId}": {
+      "schema": { "$ref": "#/entities/VehicleInspection" },
+      "description": "Daily grouped vehicle readiness inspections."
+    },
+    "/maintenance/{maintId}": {
+      "schema": { "$ref": "#/entities/VehicleMaintenance" },
+      "description": "Vehicle preventive and corrective maintenance logs."
+    },
+    "/fuel_logs/{fuelId}": {
+      "schema": { "$ref": "#/entities/FuelLog" },
+      "description": "Vehicle refueling and fuel consumption logs."
+    },
+    "/vehicle_missions/{missionId}": {
+      "schema": { "$ref": "#/entities/VehicleMission" },
+      "description": "Emergency dispatch and vehicle mission trip logs."
+    },
+    "/vehicle_tires/{tireId}": {
+      "schema": { "$ref": "#/entities/VehicleTire" },
+      "description": "Per-wheel tire lifecycle, tread depth, and replacement alerts."
+    },
+    "/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairRequest" },
+      "description": "Repair and maintenance requests."
+    },
+    "/pavilion_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/PavilionRequest" },
+      "description": "Funeral pavilion permit requests."
+    },
+    "/fire_relief_requests/{reqId}": {
+      "schema": { "$ref": "#/entities/FireReliefRequest" },
+      "description": "Fire disaster relief assistance records (แบบ อค.02)."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Real-time notification stream."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Foundation-wide routing and vehicle type configuration."
+    }
+  }
+}
