@@ -68,6 +68,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ mode }) => {
   const [selectedLines, setSelectedLines] = useState<LoanLineItem[]>([]);
   const [borrowSig, setBorrowSig] = useState<ElectronicSignature | undefined>(undefined);
   const [borrowError, setBorrowError] = useState('');
+  const [borrowSaving, setBorrowSaving] = useState(false);
 
   // Signature modal (borrower, return staff, or manager approval)
   const [sigPrompt, setSigPrompt] = useState<{
@@ -101,10 +102,11 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ mode }) => {
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    const diff = editingItem ? itemTotalStock - editingItem.totalStock : itemTotalStock;
+    const safeTotal = Math.max(1, Number(itemTotalStock) || 1);
+    const diff = editingItem ? safeTotal - editingItem.totalStock : safeTotal;
     const nextAvail = editingItem
-      ? Math.max(0, Math.min(itemTotalStock, editingItem.availableStock + diff))
-      : itemTotalStock;
+      ? Math.max(0, Math.min(safeTotal, editingItem.availableStock + diff))
+      : safeTotal;
 
     const payload: InventoryItem = {
       id: editingItem ? editingItem.id : `${mode}_item_${Date.now()}`,
@@ -113,7 +115,7 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ mode }) => {
       name: itemName.trim(),
       category: itemCategory.trim(),
       unit: itemUnit.trim(),
-      totalStock: Number(itemTotalStock),
+      totalStock: safeTotal,
       availableStock: nextAvail,
       condition: itemCondition.trim(),
       location: itemLocation.trim() || undefined,
@@ -165,53 +167,72 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ mode }) => {
       setBorrowError('กรุณาระบุชื่อผู้ยืมและวัตถุประสงค์');
       return;
     }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (!dueDate || dueDate < todayIso) {
+      setBorrowError('วันกำหนดส่งคืนต้องไม่น้อยกว่าวันที่ยืม');
+      return;
+    }
     if (selectedLines.length === 0) {
       setBorrowError('กรุณาเลือกอุปกรณ์อย่างน้อย 1 รายการ');
       return;
     }
-
-    const existingNums = loans.map((l) =>
-      l.docNumber.startsWith(docPrefix) ? l.docNumber.slice(docPrefix.length) : l.docNumber
-    );
-    const docNum = `${docPrefix}${getNextThaiRunningNumber(existingNums)}`;
-
-    const newLoan: EquipmentLoan = {
-      id: `${mode}_loan_${Date.now()}`,
-      orgId: ORG_ID,
-      docNumber: docNum,
-      borrowerName: borrowerName.trim(),
-      borrowerPhone: borrowerPhone.trim() || undefined,
-      purpose: purpose.trim(),
-      borrowDate: new Date().toISOString().slice(0, 10),
-      dueDate,
-      items: selectedLines,
-      status: 'borrowed',
-      borrowerSignature: borrowSig,
-      createdBy: currentStaff?.id || 'local',
-    };
-
-    // Deduct stock automatically
     for (const line of selectedLines) {
       const target = items.find((i) => i.id === line.itemId);
-      if (target) {
-        await saveRecord(
-          itemsCollection,
-          {
-            ...target,
-            availableStock: Math.max(0, target.availableStock - line.quantity),
-          },
-          false
-        );
+      if (!target || line.quantity <= 0 || line.quantity > target.availableStock) {
+        setBorrowError(`จำนวน "${line.itemName}" เกินกว่ายอดคงเหลือพร้อมให้ยืม`);
+        return;
       }
     }
 
-    await saveRecord(loansCollection, newLoan, true);
-    await pushNotification(
-      `ยืม${isMedical ? 'พัสดุการแพทย์' : 'อุปกรณ์ครัว'} ${newLoan.docNumber}`,
-      `${newLoan.borrowerName} ยืม ${selectedLines.length} รายการ`,
-      'loan'
-    );
-    setBorrowModalOpen(false);
+    setBorrowSaving(true);
+    try {
+      const existingNums = loans.map((l) =>
+        l.docNumber.startsWith(docPrefix) ? l.docNumber.slice(docPrefix.length) : l.docNumber
+      );
+      const docNum = `${docPrefix}${getNextThaiRunningNumber(existingNums)}`;
+
+      const newLoan: EquipmentLoan = {
+        id: `${mode}_loan_${Date.now()}`,
+        orgId: ORG_ID,
+        docNumber: docNum,
+        borrowerName: borrowerName.trim(),
+        borrowerPhone: borrowerPhone.trim() || undefined,
+        purpose: purpose.trim(),
+        borrowDate: todayIso,
+        dueDate,
+        items: selectedLines,
+        status: 'borrowed',
+        borrowerSignature: borrowSig,
+        createdBy: currentStaff?.id || 'local',
+      };
+
+      // Deduct stock automatically
+      for (const line of selectedLines) {
+        const target = items.find((i) => i.id === line.itemId);
+        if (target) {
+          await saveRecord(
+            itemsCollection,
+            {
+              ...target,
+              availableStock: Math.max(0, target.availableStock - line.quantity),
+            },
+            false
+          );
+        }
+      }
+
+      await saveRecord(loansCollection, newLoan, true);
+      await pushNotification(
+        `ยืม${isMedical ? 'พัสดุการแพทย์' : 'อุปกรณ์ครัว'} ${newLoan.docNumber}`,
+        `${newLoan.borrowerName} ยืม ${selectedLines.length} รายการ`,
+        'loan'
+      );
+      setBorrowModalOpen(false);
+    } catch (err) {
+      setBorrowError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกใบยืมได้');
+    } finally {
+      setBorrowSaving(false);
+    }
   };
 
   const handleCompleteReturn = async (loan: EquipmentLoan, staffSig: ElectronicSignature) => {
@@ -790,9 +811,10 @@ export const InventoryModule: React.FC<InventoryModuleProps> = ({ mode }) => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] rounded-lg"
+                  disabled={borrowSaving}
+                  className="px-4 py-2 text-sm font-medium text-white bg-[#0F2744] rounded-lg disabled:opacity-60"
                 >
-                  ยืนยันการยืมและตัดสต็อก
+                  {borrowSaving ? 'กำลังบันทึก...' : 'ยืนยันการยืมและตัดสต็อก'}
                 </button>
               </div>
             </form>

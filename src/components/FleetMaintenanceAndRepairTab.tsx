@@ -108,6 +108,7 @@ export const FleetMaintenanceAndRepairTab: React.FC<FleetMaintenanceAndRepairTab
   const [status, setStatus] = useState<VehicleMaintenanceRecord['status']>('completed');
   const [receiptRef, setReceiptRef] = useState('');
   const [receiptImageUrl, setReceiptImageUrl] = useState('');
+  const [receiptError, setReceiptError] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -202,11 +203,19 @@ export const FleetMaintenanceAndRepairTab: React.FC<FleetMaintenanceAndRepairTab
   const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setReceiptError('');
     try {
-      const compressed = await compressVehicleImageFile(file, 720, 0.65);
+      let compressed = await compressVehicleImageFile(file, 720, 0.65);
+      if (compressed.length > 335000) {
+        compressed = await compressVehicleImageFile(file, 500, 0.5);
+      }
+      if (compressed.length > 345000) {
+        setReceiptError('รูปใบเสร็จหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+        return;
+      }
       setReceiptImageUrl(compressed);
-    } catch {
-      // Ignore upload parse errors
+    } catch (err) {
+      setReceiptError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปใบเสร็จได้');
     }
   };
 
@@ -839,6 +848,9 @@ export const FleetMaintenanceAndRepairTab: React.FC<FleetMaintenanceAndRepairTab
                   </label>
                   {receiptImageUrl && (
                     <span className="text-xs text-emerald-700">แนบไฟล์ใบเสร็จแล้ว</span>
+                  )}
+                  {receiptError && (
+                    <span className="text-xs text-red-700">{receiptError}</span>
                   )}
                 </div>
               </div>

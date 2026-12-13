@@ -130,7 +130,7 @@ export const LeaveRequestModule: React.FC = () => {
       setFormError('ใบรับรองแพทย์รองรับเฉพาะไฟล์ JPG, PNG หรือ PDF เท่านั้น');
       return;
     }
-    if (file.size > 450 * 1024) {
+    if (file.size > 350 * 1024) {
       setMedicalCertName(file.name);
       setMedicalCertData('attached-metadata-only');
       setFormError('');
@@ -140,9 +140,14 @@ export const LeaveRequestModule: React.FC = () => {
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setMedicalCertName(file.name);
-        setMedicalCertData(reader.result);
+        setMedicalCertData(
+          reader.result.length > 490000 ? 'attached-metadata-only' : reader.result
+        );
         setFormError('');
       }
+    };
+    reader.onerror = () => {
+      setFormError('ไม่สามารถอ่านไฟล์ใบรับรองแพทย์ได้ กรุณาลองใหม่อีกครั้ง');
     };
     reader.readAsDataURL(file);
   };

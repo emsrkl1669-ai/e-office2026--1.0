@@ -149,8 +149,16 @@ export const KitchenBorrowCreateModal: React.FC<KitchenBorrowCreateModalProps> =
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
     try {
-      const compressed = await compressKitchenImageFile(file, 720, 0.65);
+      let compressed = await compressKitchenImageFile(file, 720, 0.65);
+      if (compressed.length > 335000) {
+        compressed = await compressKitchenImageFile(file, 500, 0.5);
+      }
+      if (compressed.length > 345000) {
+        setError('รูปภาพหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+        return;
+      }
       setPrePhotoUrl(compressed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้');
@@ -172,6 +180,10 @@ export const KitchenBorrowCreateModal: React.FC<KitchenBorrowCreateModalProps> =
     setError('');
     if (!borrowerName.trim() || !purpose.trim() || !borrowDate || !dueDate) {
       setError('กรุณากรอกข้อมูลผู้ยืม วัตถุประสงค์ วันที่ยืม และกำหนดคืนให้ครบถ้วน');
+      return;
+    }
+    if (dueDate < borrowDate) {
+      setError('วันกำหนดคืนต้องไม่น้อยกว่าวันที่ยืม');
       return;
     }
     if (lines.length === 0) {
@@ -612,8 +624,16 @@ export const KitchenLoanActionModal: React.FC<KitchenLoanActionModalProps> = ({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
     try {
-      const compressed = await compressKitchenImageFile(file, 720, 0.65);
+      let compressed = await compressKitchenImageFile(file, 720, 0.65);
+      if (compressed.length > 335000) {
+        compressed = await compressKitchenImageFile(file, 500, 0.5);
+      }
+      if (compressed.length > 345000) {
+        setError('รูปภาพหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+        return;
+      }
       setter(compressed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้');

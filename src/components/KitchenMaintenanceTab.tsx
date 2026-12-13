@@ -112,8 +112,16 @@ export const KitchenMaintenanceTab: React.FC<KitchenMaintenanceTabProps> = ({
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError('');
     try {
-      const compressed = await compressKitchenImageFile(file, 720, 0.65);
+      let compressed = await compressKitchenImageFile(file, 720, 0.65);
+      if (compressed.length > 335000) {
+        compressed = await compressKitchenImageFile(file, 500, 0.5);
+      }
+      if (compressed.length > 345000) {
+        setError('รูปภาพหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+        return;
+      }
       setPhotoUrl(compressed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ไม่สามารถอัปโหลดรูปภาพได้');

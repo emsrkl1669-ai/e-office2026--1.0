@@ -289,21 +289,25 @@ async function startServer() {
     });
   });
 
-  app.get('/api/storage/state', (_req: Request, res: Response) => {
-    const store = readStoreFromDisk();
+  function sanitizePublicStore(store: StorePayload) {
     const sanitizedStaff = (store.staff || []).map((member) => {
       const { salary: _omitSalary, ...rest } = member as StaffMember & { passwordHash?: string };
       delete (rest as { passwordHash?: string }).passwordHash;
       return rest;
     });
+    return {
+      ...store,
+      staff: sanitizedStaff,
+      // Audit logs are restricted to authenticated SUPER_ADMIN / ADMIN via GET /api/audit-logs
+      auditLogs: [],
+    };
+  }
+
+  app.get('/api/storage/state', (_req: Request, res: Response) => {
+    const store = readStoreFromDisk();
     res.json({
       ok: true,
-      store: {
-        ...store,
-        staff: sanitizedStaff,
-        // Audit logs are restricted to authenticated SUPER_ADMIN / ADMIN via GET /api/audit-logs
-        auditLogs: [],
-      },
+      store: sanitizePublicStore(store),
     });
   });
 
@@ -432,11 +436,7 @@ async function startServer() {
             collectionMatch ? next.deletedIds[collectionMatch] || [] : key === 'staff' ? next.deletedIds.staff || [] : []
           );
 
-          if (mode === 'authoritative_cloud') {
-            (next[key] as unknown[]) = mergeById(existingArr, incomingArr, deletedSet);
-          } else {
-            (next[key] as unknown[]) = mergeById(existingArr, incomingArr, deletedSet);
-          }
+          (next[key] as unknown[]) = mergeById(existingArr, incomingArr, deletedSet);
         }
 
         if (incoming.settings && typeof incoming.settings === 'object') {
@@ -446,7 +446,7 @@ async function startServer() {
         return { next, result: next };
       });
 
-      res.json({ ok: true, store: saved });
+      res.json({ ok: true, store: sanitizePublicStore(saved) });
     } catch (err) {
       res.status(500).json({
         ok: false,
@@ -456,7 +456,7 @@ async function startServer() {
   });
 
   app.get('/api/storage/backup', (_req: Request, res: Response) => {
-    const store = readStoreFromDisk();
+    const store = sanitizePublicStore(readStoreFromDisk());
     const dateSlug = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="eoffice-backup-${dateSlug}.json"`);
@@ -489,7 +489,7 @@ async function startServer() {
         return { next, result: next };
       });
 
-      res.json({ ok: true, store: restored });
+      res.json({ ok: true, store: sanitizePublicStore(restored) });
     } catch (err) {
       res.status(500).json({
         ok: false,

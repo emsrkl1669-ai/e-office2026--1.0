@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -274,6 +275,41 @@ function normalizeTimestamp(val: unknown): string {
   return new Date().toISOString();
 }
 
+function sanitizeForFirestore(value: unknown): unknown {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => sanitizeForFirestore(item))
+      .filter((item) => item !== undefined);
+  }
+  if (typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const cleaned = sanitizeForFirestore(v);
+      if (cleaned !== undefined) {
+        out[k] = cleaned;
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+function logFirestoreSafely(err: unknown, operationType: OperationType, path: string | null) {
+  try {
+    handleFirestoreError(err, operationType, path);
+  } catch (logged) {
+    console.warn('Firestore background sync warning:', logged instanceof Error ? logged.message : logged);
+  }
+}
+
 function playNotificationChime() {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -391,6 +427,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const deletedIdsRef = useRef<Record<string, string[]>>({});
   const cloudSyncTimerRef = useRef<number | null>(null);
   const apiTokenRef = useRef<string | null>(null);
+  const latestCacheRef = useRef<CachedState>(cache);
 
   const applyApiToken = useCallback((token: string | null) => {
     apiTokenRef.current = token;
@@ -400,6 +437,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const updateCache = useCallback((updater: (prev: CachedState) => CachedState) => {
     setCache((prev) => {
       const next = updater(prev);
+      latestCacheRef.current = next;
       saveLocalCache(next);
       return next;
     });
@@ -449,7 +487,6 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setAuditLogsState(serverStore.auditLogs);
         }
 
-        let mergedForSync: CachedState | null = null;
         updateCache((prev) => {
           const next: CachedState = { ...prev };
           for (const key of PERSISTED_ARRAY_KEYS) {
@@ -472,13 +509,10 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (serverStore.settings && typeof serverStore.settings === 'object') {
             next.settings = { ...DEFAULT_APP_SETTINGS, ...serverStore.settings };
           }
-          mergedForSync = next;
           return next;
         });
 
-        if (mergedForSync) {
-          void postJsonSafe('/api/storage/sync', { state: mergedForSync, mode: 'merge' });
-        }
+        void postJsonSafe('/api/storage/sync', { state: latestCacheRef.current, mode: 'merge' });
       } catch {
         // Offline or static-only mode; localStorage & Firestore remain active
       }
@@ -687,7 +721,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'seed_initial_data');
+      logFirestoreSafely(err, OperationType.WRITE, 'seed_initial_data');
     }
   }, []);
 
@@ -695,7 +729,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     if (!firebaseUser || !firebaseUser.emailVerified) return;
 
-    seedFirestoreIfEmpty(firebaseUser);
+    void seedFirestoreIfEmpty(firebaseUser);
 
     const orgWhere = where('orgId', '==', ORG_ID);
     const unsubs: (() => void)[] = [];
@@ -766,7 +800,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
           });
           mergeStaff();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'staff_directory')
+        (err) => logFirestoreSafely(err, OperationType.LIST, 'staff_directory')
       )
     );
 
@@ -792,16 +826,16 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
           latestPrivate = map;
           mergeStaff();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'staff_private')
+        (err) => logFirestoreSafely(err, OperationType.LIST, 'staff_private')
       )
     );
 
-    const scheduleMirrorToVolume = (nextState: CachedState) => {
+    const scheduleMirrorToVolume = () => {
       if (cloudSyncTimerRef.current) {
         window.clearTimeout(cloudSyncTimerRef.current);
       }
       cloudSyncTimerRef.current = window.setTimeout(() => {
-        void postJsonSafe('/api/storage/sync', { state: nextState, mode: 'merge' });
+        void postJsonSafe('/api/storage/sync', { state: latestCacheRef.current, mode: 'merge' });
       }, 600);
     };
 
@@ -836,12 +870,11 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   !deletedIds.includes(item.id) &&
                   item.createdBy === 'local'
               );
-              const nextState = { ...prev, [stateKey]: [...cloudItems, ...unsyncedLocal] };
-              scheduleMirrorToVolume(nextState);
-              return nextState;
+              return { ...prev, [stateKey]: [...cloudItems, ...unsyncedLocal] };
             });
+            scheduleMirrorToVolume();
           },
-          (err) => handleFirestoreError(err, OperationType.LIST, colName)
+          (err) => logFirestoreSafely(err, OperationType.LIST, colName)
         )
       );
     };
@@ -888,7 +921,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
             }));
           }
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'app_settings')
+        (err) => logFirestoreSafely(err, OperationType.LIST, 'app_settings')
       )
     );
 
@@ -1165,6 +1198,9 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
           message?: string;
         };
         if (!resp.ok) {
+          if (resp.status === 401 && !url.includes('/api/auth/')) {
+            applyApiToken(null);
+          }
           return {
             ok: false,
             status: resp.status,
@@ -1181,7 +1217,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
       }
     },
-    [apiToken, exchangeFirebaseToken]
+    [apiToken, applyApiToken, exchangeFirebaseToken]
   );
 
   const mapStateKey = (colName: string): keyof CachedState | null => {
@@ -1238,13 +1274,15 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...(hasUpdatedAt ? { updatedAt: nowIso } : {}),
     };
 
+    const sanitizedLocal = (sanitizeForFirestore(localRecord) as typeof localRecord) || localRecord;
+
     if (stateKey) {
       updateCache((prev) => {
         const list = prev[stateKey] as unknown as Array<{ id: string }>;
         const exists = list.some((item) => item.id === record.id);
         const nextList = exists
-          ? list.map((item) => (item.id === record.id ? localRecord : item))
-          : [localRecord, ...list];
+          ? list.map((item) => (item.id === record.id ? sanitizedLocal : item))
+          : [sanitizedLocal, ...list];
         return { ...prev, [stateKey]: nextList };
       });
     }
@@ -1252,30 +1290,49 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // Persist immediately to server persistent volume (/app/data)
     void postJsonSafe('/api/storage/upsert', {
       collectionName,
-      record: localRecord,
+      record: sanitizedLocal,
     });
 
     if (isCloudSynced && firebaseUser) {
       try {
         const ref = doc(db, collectionName, record.id);
-        // Strip undefined fields for Firestore strict validation
-        const cleanPayload: Record<string, unknown> = {};
-        Object.entries(localRecord).forEach(([k, v]) => {
-          if (v !== undefined) cleanPayload[k] = v;
-        });
+        const cleanPayload = (sanitizeForFirestore(sanitizedLocal) as Record<string, unknown>) || {};
         if (isNew) {
           cleanPayload.createdBy = firebaseUser.uid;
           cleanPayload.createdAt = serverTimestamp();
           if (hasUpdatedAt) cleanPayload.updatedAt = serverTimestamp();
           await setDoc(ref, cleanPayload);
         } else {
-          // Preserve immutable fields, only pass serverTimestamp for updatedAt
-          delete cleanPayload.createdAt;
-          delete cleanPayload.createdBy;
-          delete cleanPayload.orgId;
-          delete cleanPayload.id;
-          if (hasUpdatedAt) cleanPayload.updatedAt = serverTimestamp();
-          await updateDoc(ref, cleanPayload);
+          const existingSnap = await getDoc(ref);
+          if (!existingSnap.exists()) {
+            cleanPayload.id = record.id;
+            cleanPayload.orgId = ORG_ID;
+            cleanPayload.createdBy = firebaseUser.uid;
+            cleanPayload.createdAt = serverTimestamp();
+            if (hasUpdatedAt) cleanPayload.updatedAt = serverTimestamp();
+            await setDoc(ref, cleanPayload);
+          } else {
+            const existingData = existingSnap.data() || {};
+            delete cleanPayload.createdAt;
+            delete cleanPayload.createdBy;
+            delete cleanPayload.orgId;
+            delete cleanPayload.id;
+            // Explicitly delete optional fields that existed previously in Firestore but were cleared to undefined/null
+            Object.entries(record as Record<string, unknown>).forEach(([k, v]) => {
+              if (
+                (v === undefined || v === null) &&
+                k !== 'createdAt' &&
+                k !== 'createdBy' &&
+                k !== 'orgId' &&
+                k !== 'id' &&
+                Object.prototype.hasOwnProperty.call(existingData, k)
+              ) {
+                cleanPayload[k] = deleteField();
+              }
+            });
+            if (hasUpdatedAt) cleanPayload.updatedAt = serverTimestamp();
+            await updateDoc(ref, cleanPayload);
+          }
         }
       } catch (err) {
         handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, `${collectionName}/${record.id}`);
@@ -1520,7 +1577,7 @@ export const EOfficeProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const readerId = currentStaff?.id || firebaseUser?.uid || 'user';
     const unread = cache.notifications.filter((n) => !n.readBy?.includes(readerId));
     for (const item of unread) {
-      const nextRead = [...(item.readBy || []), readerId];
+      const nextRead = Array.from(new Set([...(item.readBy || []), readerId])).slice(-100);
       await saveRecord('notifications', { ...item, readBy: nextRead }, false);
     }
   };

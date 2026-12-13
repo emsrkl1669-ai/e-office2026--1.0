@@ -87,6 +87,7 @@
         "dueDate": { "type": "string", "maxLength": 20 },
         "instructionType": { "type": "string", "maxLength": 100 },
         "instructionText": { "type": "string", "maxLength": 1000 },
+        "executiveSignature": { "type": "object" },
         "actionResultNote": { "type": "string", "maxLength": 2000 },
         "closedAt": { "type": "string", "maxLength": 40 },
         "closedBy": { "type": "string", "maxLength": 150 },
@@ -220,11 +221,16 @@
         "medicalCertData": { "type": "string", "maxLength": 500000 },
         "status": { "type": "string", "enum": ["pending_supervisor", "pending_manager", "approved", "rejected"] },
         "currentStep": { "type": "number" },
+        "approvalRoute": { "type": "array" },
+        "applicantSignature": { "type": "object" },
+        "supervisorSignature": { "type": "object" },
+        "managerSignature": { "type": "object" },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "docNumber", "requestCategory", "leaveType", "date", "location", "subject", "applicantStaffId", "applicantName", "position", "reason", "startDate", "endDate", "totalDays", "status", "currentStep", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "docNumber", "requestCategory", "leaveType", "date", "location", "subject", "applicantStaffId", "applicantName", "position", "reason", "startDate", "endDate", "totalDays", "status", "currentStep", "approvalRoute", "createdBy", "createdAt", "updatedAt"]
     },
     "InventoryItem": {
       "title": "InventoryItem",
@@ -290,16 +296,18 @@
         "performedDate": { "type": "string", "maxLength": 20 },
         "inspectorName": { "type": "string", "maxLength": 150 },
         "vendorOrTechnician": { "type": "string", "maxLength": 200 },
+        "checkItems": { "type": "array" },
         "overallResult": { "type": "string", "enum": ["pass", "warning", "fail"] },
         "cost": { "type": "number" },
         "partsReplaced": { "type": "string", "maxLength": 500 },
         "nextDueDate": { "type": "string", "maxLength": 20 },
         "notes": { "type": "string", "maxLength": 1000 },
+        "inspectorSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "assetId", "assetCode", "assetName", "checkTier", "logType", "performedDate", "inspectorName", "overallResult", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "assetId", "assetCode", "assetName", "checkTier", "logType", "performedDate", "inspectorName", "checkItems", "overallResult", "createdBy", "createdAt", "updatedAt"]
     },
     "EquipmentLoan": {
       "title": "EquipmentLoan",
@@ -321,13 +329,21 @@
         "returnDate": { "type": "string", "maxLength": 20 },
         "returnedCondition": { "type": "string", "enum": ["ปกติ", "ชำรุด", "สูญหาย"] },
         "returnedByName": { "type": "string", "maxLength": 150 },
+        "items": { "type": "array" },
         "status": { "type": "string", "enum": ["pending_supervisor", "pending_manager", "approved", "borrowed", "returned", "rejected"] },
+        "borrowerSignature": { "type": "object" },
+        "supervisorSignature": { "type": "object" },
+        "staffSignature": { "type": "object" },
+        "approverSignature": { "type": "object" },
+        "issuedBySignature": { "type": "object" },
         "supervisorNote": { "type": "string", "maxLength": 500 },
         "rejectionReason": { "type": "string", "maxLength": 500 },
         "preBorrowChecked": { "type": "boolean" },
+        "preBorrowCheckItems": { "type": "array" },
         "preBorrowPhotoUrl": { "type": "string", "maxLength": 350000 },
         "preBorrowNotes": { "type": "string", "maxLength": 500 },
         "postReturnChecked": { "type": "boolean" },
+        "postReturnCheckItems": { "type": "array" },
         "returnPhotoUrl": { "type": "string", "maxLength": 350000 },
         "damageDescription": { "type": "string", "maxLength": 500 },
         "estimatedDamageCost": { "type": "number" },
@@ -336,7 +352,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "docNumber", "borrowerName", "purpose", "borrowDate", "dueDate", "status", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "docNumber", "borrowerName", "purpose", "borrowDate", "dueDate", "items", "status", "createdBy", "createdAt", "updatedAt"]
     },
     "KitchenMaintenance": {
       "title": "KitchenMaintenance",
@@ -362,6 +378,7 @@
         "completedDate": { "type": "string", "maxLength": 20 },
         "resolutionNotes": { "type": "string", "maxLength": 1000 },
         "sourceLoanId": { "type": "string", "maxLength": 128 },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -452,6 +469,7 @@
         "pmIntervalKm": { "type": "number" },
         "nextPmMileage": { "type": "number" },
         "nextPmDate": { "type": "string", "maxLength": 20 },
+        "documents": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -472,12 +490,15 @@
         "shiftLabel": { "type": "string", "maxLength": 60 },
         "mileageAtInspection": { "type": "number" },
         "inspectorName": { "type": "string", "maxLength": 150 },
+        "checklist": { "type": "array" },
         "overallStatus": { "type": "string", "enum": ["pass", "needs_repair"] },
         "notes": { "type": "string", "maxLength": 1000 },
+        "inspectorSignature": { "type": "object" },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "inspectionDate", "inspectorName", "overallStatus", "createdBy", "createdAt"]
+      "required": ["id", "orgId", "vehicleId", "callsign", "plateNumber", "inspectionDate", "inspectorName", "checklist", "overallStatus", "createdBy", "createdAt"]
     },
     "VehicleMaintenance": {
       "title": "VehicleMaintenance",
@@ -502,6 +523,7 @@
         "receiptRef": { "type": "string", "maxLength": 120 },
         "receiptImageUrl": { "type": "string", "maxLength": 350000 },
         "notes": { "type": "string", "maxLength": 1000 },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -616,11 +638,13 @@
         "estimatedCost": { "type": "number" },
         "status": { "type": "string", "enum": ["pending", "in_progress", "external_repair", "completed", "cancelled"] },
         "reporterName": { "type": "string", "maxLength": 150 },
+        "repairNotes": { "type": "string", "maxLength": 1000 },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "docNumber", "category", "assetName", "issueDescription", "estimatedCost", "status", "reporterName", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "docNumber", "category", "subCategory", "assetName", "issueDescription", "estimatedCost", "status", "reporterName", "createdBy", "createdAt", "updatedAt"]
     },
     "PavilionRequest": {
       "title": "PavilionRequest",
@@ -635,15 +659,33 @@
         "relationship": { "type": "string", "maxLength": 100 },
         "phone": { "type": "string", "maxLength": 40 },
         "checkInDate": { "type": "string", "maxLength": 20 },
+        "checkInTime": { "type": "string", "maxLength": 20 },
         "checkOutDate": { "type": "string", "maxLength": 20 },
+        "checkOutTime": { "type": "string", "maxLength": 20 },
+        "cremationTemple": { "type": "string", "maxLength": 200 },
         "cremationDate": { "type": "string", "maxLength": 20 },
+        "cremationTime": { "type": "string", "maxLength": 20 },
+        "ceremonyType": { "type": "string", "enum": ["thai", "chinese", "mixed"] },
+        "lengJoeiColor": { "type": "string", "maxLength": 40 },
+        "signageOptions": { "type": "array" },
         "deceasedName": { "type": "string", "maxLength": 150 },
+        "deceasedAge": { "type": "string", "maxLength": 20 },
+        "deceasedNickname": { "type": "string", "maxLength": 60 },
+        "bathingDate": { "type": "string", "maxLength": 30 },
+        "schedules": { "type": "array" },
+        "cemeteryLocation": { "type": "string", "maxLength": 200 },
+        "cemeteryDate": { "type": "string", "maxLength": 20 },
+        "cemeteryTime": { "type": "string", "maxLength": 20 },
+        "otherNotes": { "type": "string", "maxLength": 1000 },
+        "attachments": { "type": "array" },
         "status": { "type": "string", "enum": ["pending", "verified", "approved", "rejected"] },
+        "applicantSignature": { "type": "object" },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "docNumber", "pavilionName", "applicantName", "relationship", "phone", "checkInDate", "checkOutDate", "deceasedName", "status", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "docNumber", "pavilionName", "applicantName", "relationship", "phone", "checkInDate", "checkOutDate", "deceasedName", "ceremonyType", "status", "createdBy", "createdAt", "updatedAt"]
     },
     "FireReliefRequest": {
       "title": "FireReliefRequest",
@@ -657,14 +699,36 @@
         "incidentTime": { "type": "string", "maxLength": 20 },
         "incidentLocation": { "type": "string", "maxLength": 300 },
         "certifiedDate": { "type": "string", "maxLength": 20 },
+        "victims": { "type": "array" },
+        "fullDamageCases": { "type": "number" },
+        "fullDamageRate": { "type": "number" },
+        "partialDamageCases": { "type": "number" },
+        "partialDamageRate": { "type": "number" },
+        "deceasedCases": { "type": "number" },
+        "deceasedRate": { "type": "number" },
+        "riceBagsPerCase": { "type": "number" },
+        "riceBagTotal": { "type": "number" },
+        "riceBagPrice": { "type": "number" },
+        "waterPacksPerCase": { "type": "number" },
+        "waterPackTotal": { "type": "number" },
+        "waterPackPrice": { "type": "number" },
+        "blanketsPerCase": { "type": "number" },
+        "blanketTotal": { "type": "number" },
+        "blanketPrice": { "type": "number" },
+        "extraReliefNote": { "type": "string", "maxLength": 300 },
+        "extraReliefValue": { "type": "number" },
         "totalValue": { "type": "number" },
         "cashDisbursed": { "type": "number" },
+        "attachments": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
         "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "recorderName": { "type": "string", "maxLength": 150 },
+        "approverSignature": { "type": "object" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "docNumber", "incidentDate", "incidentLocation", "totalValue", "cashDisbursed", "status", "createdBy", "createdAt", "updatedAt"]
+      "required": ["id", "orgId", "docNumber", "incidentDate", "incidentLocation", "victims", "fullDamageCases", "fullDamageRate", "partialDamageCases", "partialDamageRate", "riceBagsPerCase", "riceBagTotal", "riceBagPrice", "waterPacksPerCase", "waterPackTotal", "waterPackPrice", "blanketsPerCase", "blanketTotal", "blanketPrice", "totalValue", "cashDisbursed", "status", "createdBy", "createdAt", "updatedAt"]
     },
     "NotificationItem": {
       "title": "NotificationItem",
@@ -675,7 +739,8 @@
         "orgId": { "type": "string", "maxLength": 64 },
         "title": { "type": "string", "maxLength": 200 },
         "message": { "type": "string", "maxLength": 500 },
-        "category": { "type": "string", "enum": ["incoming", "outgoing", "leave", "approval", "loan", "pavilion", "repair", "fire_relief", "medical_alert", "fleet_alert", "kitchen_alert"] },
+        "category": { "type": "string", "enum": ["incoming", "outgoing", "leave", "approval", "loan", "pavilion", "repair", "fire_relief", "medical_alert", "fleet_alert", "kitchen_alert", "system"] },
+        "readBy": { "type": "array" },
         "createdBy": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -688,10 +753,12 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "orgId": { "type": "string", "maxLength": 64 },
+        "leaveApprovalSteps": { "type": "array" },
+        "customVehicleTypes": { "type": "array" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "orgId", "updatedBy", "updatedAt"]
+      "required": ["id", "orgId", "leaveApprovalSteps", "customVehicleTypes", "updatedBy", "updatedAt"]
     }
   },
   "firestore": {

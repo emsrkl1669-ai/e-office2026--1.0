@@ -20,6 +20,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   medical_alert: 'แจ้งเตือนครุภัณฑ์การแพทย์',
   fleet_alert: 'แจ้งเตือนยานพาหนะ/เอกสารรถ',
   kitchen_alert: 'แจ้งเตือนอุปกรณ์ครัว/สต็อก',
+  system: 'ระบบและผู้ใช้งาน',
 };
 
 export const NotificationDrawer: React.FC<NotificationDrawerProps> = ({ open, onClose }) => {

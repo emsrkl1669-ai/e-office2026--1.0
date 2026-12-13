@@ -425,6 +425,17 @@ export const AdminUsersModule: React.FC = () => {
     if (!res.ok || !res.data?.employee) {
       return { ok: false, error: res.message || 'ไม่สามารถโอนย้ายหน่วยงานได้' };
     }
+    const prevMatch = effectiveEmployees.find((s) => s.id === employeeId);
+    const syncedEmp: StaffMember = {
+      ...res.data.employee,
+      orgId: ORG_ID,
+      role: mapRbacToUserRole(res.data.employee.rbacRole || prevMatch?.rbacRole || 'EMPLOYEE'),
+      status: mapRbacToStaffStatus(res.data.employee.rbacStatus || prevMatch?.rbacStatus || 'ACTIVE'),
+      pinHash: prevMatch?.pinHash || DEFAULT_PIN_SEED_HASH,
+      authUid: prevMatch?.authUid,
+      signatureDataUrl: prevMatch?.signatureDataUrl,
+    };
+    await saveStaffMember(syncedEmp, false);
     await fetchAdminData();
     showNotice(`โอนย้ายหน่วยงาน ${res.data.employee.fullName} เรียบร้อยแล้ว`);
     return { ok: true };
@@ -447,6 +458,17 @@ export const AdminUsersModule: React.FC = () => {
     if (!res.ok || !res.data?.employee) {
       return { ok: false, error: res.message || 'ไม่สามารถเปลี่ยนสิทธิ์ได้' };
     }
+    const prevMatch = effectiveEmployees.find((s) => s.id === employeeId);
+    const syncedEmp: StaffMember = {
+      ...res.data.employee,
+      orgId: ORG_ID,
+      role: mapRbacToUserRole(role),
+      status: mapRbacToStaffStatus(res.data.employee.rbacStatus || prevMatch?.rbacStatus || 'ACTIVE'),
+      pinHash: prevMatch?.pinHash || DEFAULT_PIN_SEED_HASH,
+      authUid: prevMatch?.authUid,
+      signatureDataUrl: prevMatch?.signatureDataUrl,
+    };
+    await saveStaffMember(syncedEmp, false);
     await fetchAdminData();
     showNotice(`เปลี่ยนสิทธิ์ ${res.data.employee.fullName} เป็น ${role} เรียบร้อยแล้ว`);
     return { ok: true };
@@ -1781,14 +1803,19 @@ export const AdminUsersModule: React.FC = () => {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const text = await file.text();
-                    const res = await importBackupJson(text);
-                    if (res.ok) {
-                      showNotice(`กู้คืนข้อมูลสำเร็จ (${res.restoredCount} รายการ)`);
-                    } else {
-                      showNotice(res.error || 'กู้คืนข้อมูลไม่สำเร็จ', 'error');
+                    try {
+                      const text = await file.text();
+                      const res = await importBackupJson(text);
+                      if (res.ok) {
+                        showNotice(`กู้คืนข้อมูลสำเร็จ (${res.restoredCount} รายการ)`);
+                      } else {
+                        showNotice(res.error || 'กู้คืนข้อมูลไม่สำเร็จ', 'error');
+                      }
+                    } catch {
+                      showNotice('ไม่สามารถอ่านไฟล์สำรองข้อมูลได้', 'error');
+                    } finally {
+                      e.target.value = '';
                     }
-                    e.target.value = '';
                   }}
                 />
               </label>
@@ -1804,7 +1831,7 @@ export const AdminUsersModule: React.FC = () => {
         allEmployees={effectiveEmployees}
         departments={departments}
         currentActorRole={currentActorRole}
-        needsUnlock={!apiToken && !isCloudSynced}
+        needsUnlock={!apiToken}
         currentUserLabel={currentStaff?.fullName}
         onUnlockWithPassword={(pw) =>
           loginWithPassword(currentStaff?.username || currentStaff?.employeeCode || '', pw)
@@ -1866,7 +1893,7 @@ export const AdminUsersModule: React.FC = () => {
               เป็น <span className="font-mono font-semibold text-red-700">DELETED</span> ใช่หรือไม่?
               ข้อมูลประวัติการทำงานและ Audit Log จะยังคงถูกเก็บรักษาไว้และสามารถกู้คืนได้ภายหลัง
             </p>
-            {!apiToken && !isCloudSynced && (
+            {!apiToken && (
               <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg space-y-1.5">
                 <label className="block text-[11px] font-semibold text-amber-900">
                   ยืนยันรหัสผ่าน / PIN ผู้ดูแลระบบเพื่อลบข้อมูล
@@ -1915,7 +1942,7 @@ export const AdminUsersModule: React.FC = () => {
               ต้องการกู้คืนบัญชีของ <strong>{restoreTarget.fullName}</strong> ({restoreTarget.employeeCode})
               กลับสู่สถานะ <span className="font-mono font-semibold text-emerald-700">ACTIVE</span> ใช่หรือไม่?
             </p>
-            {!apiToken && !isCloudSynced && (
+            {!apiToken && (
               <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg space-y-1.5">
                 <label className="block text-[11px] font-semibold text-amber-900">
                   ยืนยันรหัสผ่าน / PIN ผู้ดูแลระบบเพื่อกู้คืนข้อมูล

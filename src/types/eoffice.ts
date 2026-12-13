@@ -919,7 +919,8 @@ export type NotificationCategory =
   | 'fire_relief'
   | 'medical_alert'
   | 'fleet_alert'
-  | 'kitchen_alert';
+  | 'kitchen_alert'
+  | 'system';
 
 export interface NotificationItem {
   id: string;

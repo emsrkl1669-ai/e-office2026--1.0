@@ -107,9 +107,18 @@ export const DocumentRegistryModule: React.FC<DocumentRegistryModuleProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setAttachmentName(file.name);
-        setAttachmentData(reader.result);
+        if (reader.result.length > 780000) {
+          setNotes((prev) => `${prev ? prev + ' | ' : ''}แนบไฟล์: ${file.name} (ขนาดหลังเข้ารหัสเกินขีดจำกัด จัดเก็บเฉพาะชื่อไฟล์)`);
+          setAttachmentName(file.name);
+          setAttachmentData('');
+        } else {
+          setAttachmentName(file.name);
+          setAttachmentData(reader.result);
+        }
       }
+    };
+    reader.onerror = () => {
+      setNotes((prev) => `${prev ? prev + ' | ' : ''}ไม่สามารถอ่านไฟล์แนบ ${file.name}`);
     };
     reader.readAsDataURL(file);
   };

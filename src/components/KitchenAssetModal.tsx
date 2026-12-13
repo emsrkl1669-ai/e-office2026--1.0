@@ -136,7 +136,11 @@ export const KitchenAssetModal: React.FC<KitchenAssetModalProps> = ({
     try {
       const compressed = await compressKitchenImageFile(file, 720, 0.68);
       if (compressed.length > 340000) {
-        const smaller = await compressKitchenImageFile(file, 520, 0.55);
+        const smaller = await compressKitchenImageFile(file, 500, 0.5);
+        if (smaller.length > 345000) {
+          setError('รูปภาพหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+          return;
+        }
         setImageDataUrl(smaller);
       } else {
         setImageDataUrl(compressed);

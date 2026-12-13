@@ -228,6 +228,9 @@ export const EmployeeModalForm: React.FC<EmployeeModalFormProps> = ({
         setError('');
       }
     };
+    reader.onerror = () => {
+      setError('ไม่สามารถอ่านไฟล์รูปโปรไฟล์ได้ กรุณาลองใหม่อีกครั้ง');
+    };
     reader.readAsDataURL(file);
   };
 

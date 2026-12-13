@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   APIProvider,
   AdvancedMarker,
@@ -134,6 +134,16 @@ export const FleetGpsMapTab: React.FC<FleetGpsMapTabProps> = ({
 
   const activeVehicle =
     vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0] || null;
+
+  useEffect(() => {
+    if (!selectedVehicleId && vehicles.length > 0) {
+      const first = vehicles[0];
+      setSelectedVehicleId(first.id);
+      setLatInput(String(first.gpsLat ?? SAMUT_PRAKAN_CENTER.lat));
+      setLngInput(String(first.gpsLng ?? SAMUT_PRAKAN_CENTER.lng));
+      setSpeedInput(String(first.gpsSpeedKmh ?? 0));
+    }
+  }, [vehicles, selectedVehicleId]);
 
   const handleSelectVehicleForEdit = (vId: string) => {
     setSelectedVehicleId(vId);

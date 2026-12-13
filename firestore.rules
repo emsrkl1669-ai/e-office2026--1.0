@@ -853,7 +853,7 @@ service cloud.firestore {
         && data.orgId == 'ruamkuson_samutprakan'
         && isNonEmptyStr(data.title, 200)
         && isNonEmptyStr(data.message, 500)
-        && data.category in ['incoming', 'outgoing', 'leave', 'approval', 'loan', 'pavilion', 'repair', 'fire_relief', 'medical_alert', 'fleet_alert', 'kitchen_alert']
+        && data.category in ['incoming', 'outgoing', 'leave', 'approval', 'loan', 'pavilion', 'repair', 'fire_relief', 'medical_alert', 'fleet_alert', 'kitchen_alert', 'system']
         && (!('readBy' in data) || (data.readBy is list && data.readBy.size() <= 100))
         && isNonEmptyStr(data.createdBy, 128)
         && data.createdAt is timestamp;

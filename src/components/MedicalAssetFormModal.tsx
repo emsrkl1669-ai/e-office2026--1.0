@@ -42,6 +42,7 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
   const [section, setSection] = useState<'basic' | 'acquisition' | 'usage'>('basic');
   const [saving, setSaving] = useState(false);
   const [uploadErr, setUploadErr] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
   // Basic info
   const [code, setCode] = useState('');
@@ -86,6 +87,7 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
     if (!open) return;
     setSection('basic');
     setUploadErr('');
+    setSubmitError('');
     if (editingItem) {
       setCode(editingItem.code);
       setRegistryNumber(editingItem.registryNumber || '');
@@ -208,12 +210,14 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim() || !name.trim()) return;
+    setSubmitError('');
     setSaving(true);
     try {
-      const diff = editingItem ? totalStock - editingItem.totalStock : totalStock;
+      const normalizedTotal = Math.max(1, Number(totalStock) || 1);
+      const diff = editingItem ? normalizedTotal - editingItem.totalStock : normalizedTotal;
       const nextAvail = editingItem
-        ? Math.max(0, Math.min(totalStock, editingItem.availableStock + diff))
-        : totalStock;
+        ? Math.max(0, Math.min(normalizedTotal, editingItem.availableStock + diff))
+        : normalizedTotal;
 
       const conditionMap: Record<MedicalOperationalStatus, string> = {
         ใช้งานปกติ: 'พร้อมใช้งาน',
@@ -236,7 +240,7 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
         serialNumber: serialNumber.trim() || undefined,
         imageDataUrl: imageDataUrl || undefined,
         unit: unit.trim() || 'เครื่อง',
-        totalStock: Math.max(0, Number(totalStock) || 1),
+        totalStock: normalizedTotal,
         availableStock: nextAvail,
         condition: conditionMap[operationalStatus],
         operationalStatus,
@@ -271,6 +275,8 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
 
       await onSave(payload, !editingItem);
       onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกข้อมูลครุภัณฑ์ได้');
     } finally {
       setSaving(false);
     }
@@ -803,10 +809,11 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
         </div>
 
         <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-          <div className="text-xs text-slate-500">
-            {section !== 'usage'
-              ? 'กรอกข้อมูลครบแล้วสามารถสลับแท็บหรือบันทึกได้ทันที'
-              : 'ตรวจสอบข้อมูลและกดบันทึกทะเบียนครุภัณฑ์'}
+          <div className={`text-xs ${submitError ? 'text-red-700 font-medium' : 'text-slate-500'}`}>
+            {submitError ||
+              (section !== 'usage'
+                ? 'กรอกข้อมูลครบแล้วสามารถสลับแท็บหรือบันทึกได้ทันที'
+                : 'ตรวจสอบข้อมูลและกดบันทึกทะเบียนครุภัณฑ์')}
           </div>
           <div className="flex items-center gap-2">
             <button

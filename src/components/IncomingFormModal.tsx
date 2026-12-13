@@ -199,24 +199,30 @@ export const IncomingFormModal: React.FC<IncomingFormModalProps> = ({
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          if (reader.result.length > 780000) {
-            setAttachmentName(file.name);
-            setAttachmentMime(file.type || 'application/octet-stream');
-            setAttachmentSizeKb(Math.round(file.size / 1024));
-            setAttachmentData('');
-            setFileWarning('ไฟล์หลังเข้ารหัสเกินขีดจำกัด Firestore 1MB บันทึกเฉพาะชื่อไฟล์และข้อมูล OCR');
-          } else {
-            setAttachmentName(file.name);
-            setAttachmentMime(file.type || 'application/octet-stream');
-            setAttachmentSizeKb(Math.max(1, Math.round(file.size / 1024)));
-            setAttachmentData(reader.result);
-          }
-        }
-      };
-      reader.readAsDataURL(file);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('ไม่สามารถอ่านไฟล์แนบได้'));
+        };
+        reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์แนบได้'));
+        reader.readAsDataURL(file);
+      });
+
+      if (dataUrl.length > 780000) {
+        setAttachmentName(file.name);
+        setAttachmentMime(file.type || 'application/octet-stream');
+        setAttachmentSizeKb(Math.round(file.size / 1024));
+        setAttachmentData('');
+        setFileWarning('ไฟล์หลังเข้ารหัสเกินขีดจำกัด Firestore 1MB บันทึกเฉพาะชื่อไฟล์และข้อมูล OCR');
+      } else {
+        setAttachmentName(file.name);
+        setAttachmentMime(file.type || 'application/octet-stream');
+        setAttachmentSizeKb(Math.max(1, Math.round(file.size / 1024)));
+        setAttachmentData(dataUrl);
+      }
+    } catch (err) {
+      setFileWarning(err instanceof Error ? err.message : 'ไม่สามารถอ่านไฟล์แนบได้');
     } finally {
       setIsScanningOcr(false);
     }
@@ -257,14 +263,14 @@ export const IncomingFormModal: React.FC<IncomingFormModalProps> = ({
         detail: detail.trim() || undefined,
         handlerName: handlerName.trim() || currentStaff?.fullName || '-',
         assignedDept: assignedDept || undefined,
-        assignedToId: assignedStaff?.id || editingDoc?.assignedToId || undefined,
-        assignedToName: assignedStaff?.fullName || editingDoc?.assignedToName || undefined,
+        assignedToId: assignedStaff?.id || undefined,
+        assignedToName: assignedStaff?.fullName || undefined,
         dueDate: dueDate || undefined,
         maxAttachmentKb,
         attachmentName: attachmentName || undefined,
         attachmentData: attachmentData || undefined,
         attachmentMime: attachmentMime || undefined,
-        attachmentSizeKb,
+        attachmentSizeKb: attachmentName ? attachmentSizeKb : undefined,
         ocrText: ocrText.trim() || undefined,
         notes: notes.trim() || undefined,
         workflowStep: nextStep,

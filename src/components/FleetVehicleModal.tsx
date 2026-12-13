@@ -165,7 +165,11 @@ export const FleetVehicleModal: React.FC<FleetVehicleModalProps> = ({
     try {
       const compressed = await compressVehicleImageFile(file, 800, 0.7);
       if (compressed.length > 330000) {
-        const smaller = await compressVehicleImageFile(file, 560, 0.55);
+        const smaller = await compressVehicleImageFile(file, 520, 0.52);
+        if (smaller.length > 345000) {
+          setUploadError('รูปถ่ายหลังบีบอัดยังเกินขีดจำกัด 340 KB กรุณาเลือกรูปขนาดเล็กลง');
+          return;
+        }
         setImageUrl(smaller);
       } else {
         setImageUrl(compressed);

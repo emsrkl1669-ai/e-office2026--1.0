@@ -118,6 +118,7 @@ export const MedicalEquipmentModule: React.FC<MedicalEquipmentModuleProps> = ({
   const [selectedLines, setSelectedLines] = useState<LoanLineItem[]>([]);
   const [borrowSig, setBorrowSig] = useState<ElectronicSignature | undefined>(undefined);
   const [borrowError, setBorrowError] = useState('');
+  const [borrowSaving, setBorrowSaving] = useState(false);
   const [borrowSigPadOpen, setBorrowSigPadOpen] = useState(false);
 
   // Return modal
@@ -422,55 +423,73 @@ export const MedicalEquipmentModule: React.FC<MedicalEquipmentModuleProps> = ({
       setBorrowError('กรุณาระบุชื่อผู้ยืมและวัตถุประสงค์การใช้งาน');
       return;
     }
+    if (!dueDate || dueDate < todayIso) {
+      setBorrowError('วันกำหนดคืนต้องไม่น้อยกว่าวันที่ยืม');
+      return;
+    }
     if (selectedLines.length === 0) {
       setBorrowError('กรุณาเลือกครุภัณฑ์ที่ต้องการยืมอย่างน้อย 1 รายการ');
       return;
     }
-
-    const existingNums = medicalLoans.map((l) =>
-      l.docNumber.startsWith('ยพ-') ? l.docNumber.slice(3) : l.docNumber
-    );
-    const docNum = `ยพ-${getNextThaiRunningNumber(existingNums)}`;
-
-    const newLoan: EquipmentLoan = {
-      id: `medical_loan_${Date.now()}`,
-      orgId: ORG_ID,
-      docNumber: docNum,
-      borrowerName: borrowerName.trim(),
-      borrowerDepartment: borrowerDepartment.trim() || undefined,
-      borrowerPhone: borrowerPhone.trim() || undefined,
-      purpose: purpose.trim(),
-      borrowDate: todayIso,
-      dueDate,
-      items: selectedLines,
-      status: 'borrowed',
-      borrowerSignature: borrowSig,
-      createdBy: currentStaff?.id || 'local',
-    };
-
     for (const line of selectedLines) {
       const target = medicalItems.find((i) => i.id === line.itemId);
-      if (target) {
-        await saveRecord(
-          'medical_items',
-          {
-            ...target,
-            availableStock: Math.max(0, target.availableStock - line.quantity),
-          },
-          false
-        );
+      if (!target || line.quantity <= 0 || line.quantity > target.availableStock) {
+        setBorrowError(`จำนวน "${line.itemName}" เกินกว่ายอดคงเหลือพร้อมให้ยืม`);
+        return;
       }
     }
 
-    await saveRecord('medical_loans', newLoan, true);
-    await pushNotification(
-      `ยืมครุภัณฑ์ทางการแพทย์ ${newLoan.docNumber}`,
-      `${newLoan.borrowerName} ยืม ${selectedLines.length} รายการ`,
-      'loan'
-    );
-    setBorrowModalOpen(false);
-    setSubTab('loans');
-    showToast(`บันทึกใบยืม ${newLoan.docNumber} และตัดสต็อกเรียบร้อยแล้ว`);
+    setBorrowSaving(true);
+    try {
+      const existingNums = medicalLoans.map((l) =>
+        l.docNumber.startsWith('ยพ-') ? l.docNumber.slice(3) : l.docNumber
+      );
+      const docNum = `ยพ-${getNextThaiRunningNumber(existingNums)}`;
+
+      const newLoan: EquipmentLoan = {
+        id: `medical_loan_${Date.now()}`,
+        orgId: ORG_ID,
+        docNumber: docNum,
+        borrowerName: borrowerName.trim(),
+        borrowerDepartment: borrowerDepartment.trim() || undefined,
+        borrowerPhone: borrowerPhone.trim() || undefined,
+        purpose: purpose.trim(),
+        borrowDate: todayIso,
+        dueDate,
+        items: selectedLines,
+        status: 'borrowed',
+        borrowerSignature: borrowSig,
+        createdBy: currentStaff?.id || 'local',
+      };
+
+      for (const line of selectedLines) {
+        const target = medicalItems.find((i) => i.id === line.itemId);
+        if (target) {
+          await saveRecord(
+            'medical_items',
+            {
+              ...target,
+              availableStock: Math.max(0, target.availableStock - line.quantity),
+            },
+            false
+          );
+        }
+      }
+
+      await saveRecord('medical_loans', newLoan, true);
+      await pushNotification(
+        `ยืมครุภัณฑ์ทางการแพทย์ ${newLoan.docNumber}`,
+        `${newLoan.borrowerName} ยืม ${selectedLines.length} รายการ`,
+        'loan'
+      );
+      setBorrowModalOpen(false);
+      setSubTab('loans');
+      showToast(`บันทึกใบยืม ${newLoan.docNumber} และตัดสต็อกเรียบร้อยแล้ว`);
+    } catch (err) {
+      setBorrowError(err instanceof Error ? err.message : 'ไม่สามารถบันทึกใบยืมได้');
+    } finally {
+      setBorrowSaving(false);
+    }
   };
 
   const handleCompleteReturnWithSig = async (staffSig: ElectronicSignature) => {
@@ -501,12 +520,15 @@ export const MedicalEquipmentModule: React.FC<MedicalEquipmentModuleProps> = ({
           false
         );
       } else if (returnCondition === 'สูญหาย') {
+        const nextTotal = Math.max(0, target.totalStock - line.quantity);
+        const nextAvail = Math.min(nextTotal, target.availableStock);
         await saveRecord(
           'medical_items',
           {
             ...target,
-            totalStock: Math.max(0, target.totalStock - line.quantity),
-            operationalStatus: target.totalStock - line.quantity <= 0 ? 'พักใช้งาน' : target.operationalStatus,
+            totalStock: nextTotal,
+            availableStock: nextAvail,
+            operationalStatus: nextTotal <= 0 ? 'พักใช้งาน' : target.operationalStatus,
             notes: `${target.notes ? `${target.notes} | ` : ''}สูญหายจากใบยืม ${loan.docNumber}`,
           },
           false
@@ -1807,9 +1829,10 @@ export const MedicalEquipmentModule: React.FC<MedicalEquipmentModuleProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-medium text-white bg-[#0F2744] rounded-lg hover:bg-[#16365C]"
+                disabled={borrowSaving}
+                className="px-4 py-2 text-xs font-medium text-white bg-[#0F2744] rounded-lg hover:bg-[#16365C] disabled:opacity-60"
               >
-                ยืนยันการยืม
+                {borrowSaving ? 'กำลังบันทึก...' : 'ยืนยันการยืม'}
               </button>
             </div>
           </form>
