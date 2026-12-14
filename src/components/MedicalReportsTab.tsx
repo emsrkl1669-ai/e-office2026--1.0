@@ -30,7 +30,7 @@ export type MedicalReportType =
 
 const MEDICAL_REPORT_DEFS: { key: MedicalReportType; title: string; subtitle: string }[] = [
   { key: 'all_assets', title: '1. ทะเบียนครุภัณฑ์ทั้งหมด', subtitle: 'รายละเอียดครบชุด รหัส เลขทะเบียน S/N มูลค่า และผู้รับผิดชอบ' },
-  { key: 'by_category', title: '2. รายงานแยกตามประเภท', subtitle: 'สรุปจำนวนและมูลค่ารวมแยกตาม 7 หมวดครุภัณฑ์การแพทย์' },
+  { key: 'by_category', title: '2. รายงานแยกตามประเภท', subtitle: 'สรุปจำนวนและมูลค่ารวมแยกตาม 8 หมวดอุปกรณ์และวัสดุการแพทย์' },
   { key: 'by_ambulance', title: '3. รายงานแยกตามรถพยาบาล', subtitle: 'รายการเครื่องมือแพทย์ที่ติดตั้งประจำรถพยาบาลแต่ละคัน' },
   { key: 'maintenance_history', title: '4. รายงานการซ่อมบำรุง', subtitle: 'ประวัติการตรวจ Daily/Monthly/PM และใบแจ้งซ่อมเครื่องมือ' },
   { key: 'pm_due', title: '5. ครุภัณฑ์ใกล้ครบกำหนด PM', subtitle: 'รายการที่ครบกำหนดหรือใกล้ถึงรอบ PM / สอบเทียบ / แบตเตอรี่' },

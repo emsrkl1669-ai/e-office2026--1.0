@@ -176,6 +176,11 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
   const selectedCategoryDef =
     MEDICAL_CATEGORY_CATALOG.find((c) => c.category === category) ||
     MEDICAL_CATEGORY_CATALOG[0];
+  const hasLegacyCategory =
+    Boolean(category) && !MEDICAL_CATEGORY_CATALOG.some((c) => c.category === category);
+  const subTypeOptions = selectedCategoryDef.subTypes.includes(subType) || !subType
+    ? selectedCategoryDef.subTypes
+    : [subType, ...selectedCategoryDef.subTypes];
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory);
@@ -374,15 +379,26 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  ชื่อครุภัณฑ์ทางการแพทย์ *
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-medium text-slate-700">
+                    ชื่อครุภัณฑ์ / วัสดุทางการแพทย์ *
+                  </label>
+                  {subType && (
+                    <button
+                      type="button"
+                      onClick={() => setName(subType)}
+                      className="text-[11px] font-medium text-[#0F2744] hover:underline"
+                    >
+                      ใช้ชื่อตามชนิดย่อย
+                    </button>
+                  )}
+                </div>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="เช่น เครื่องกระตุกหัวใจไฟฟ้าอัตโนมัติ (AED)"
+                  placeholder={`เช่น ${subType || 'เครื่องกระตุกหัวใจไฟฟ้าอัตโนมัติ (AED)'}`}
                   className="w-full h-10 px-3 text-sm border border-slate-300 rounded-lg"
                 />
               </div>
@@ -390,13 +406,16 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    ประเภทครุภัณฑ์ (7 หมวดมาตรฐาน)
+                    ประเภทครุภัณฑ์ / วัสดุทางการแพทย์ (8 หมวดมาตรฐาน สพฉ.)
                   </label>
                   <select
                     value={category}
                     onChange={(e) => handleCategoryChange(e.target.value)}
                     className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
                   >
+                    {hasLegacyCategory && (
+                      <option value={category}>{category}</option>
+                    )}
                     {MEDICAL_CATEGORY_CATALOG.map((c) => (
                       <option key={c.category} value={c.category}>
                         {c.category}
@@ -406,14 +425,14 @@ export const MedicalAssetFormModal: React.FC<MedicalAssetFormModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    ชนิดครุภัณฑ์ย่อย
+                    ชนิดอุปกรณ์ / วัสดุย่อย
                   </label>
                   <select
                     value={subType}
                     onChange={(e) => setSubType(e.target.value)}
                     className="w-full h-10 px-3 text-sm bg-white border border-slate-300 rounded-lg"
                   >
-                    {selectedCategoryDef.subTypes.map((st) => (
+                    {subTypeOptions.map((st) => (
                       <option key={st} value={st}>
                         {st}
                       </option>

@@ -844,10 +844,15 @@ export const MedicalEquipmentModule: React.FC<MedicalEquipmentModuleProps> = ({
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg"
               >
-                <option value="all">ทุกประเภทครุภัณฑ์</option>
-                {MEDICAL_CATEGORY_CATALOG.map((c) => (
-                  <option key={c.category} value={c.category}>
-                    {c.category}
+                <option value="all">ทุกประเภทครุภัณฑ์ / วัสดุการแพทย์</option>
+                {Array.from(
+                  new Set([
+                    ...MEDICAL_CATEGORY_CATALOG.map((c) => c.category),
+                    ...medicalItems.map((i) => i.category).filter(Boolean),
+                  ])
+                ).map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
                   </option>
                 ))}
               </select>
