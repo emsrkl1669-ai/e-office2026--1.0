@@ -1,9 +1,15 @@
 node_modules/
 build/
 dist/
-data/
+data/*.json
+data/*.bak
+eoffice-auth-secrets.json
+eoffice-store*.json
 coverage/
 .DS_Store
 *.log
 .env*
 !.env.example
+!/src/data/
+!/src/data/**
+

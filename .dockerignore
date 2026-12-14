@@ -1,8 +1,13 @@
 node_modules
 dist
-data
+data/*.json
+data/*.bak
+eoffice-auth-secrets.json
+eoffice-store*.json
 .git
 .aistudio
 *.log
 .env
 !.env.example
+!src/data
+!src/data/**
